@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Case Extractor</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --border: #d2d2d7;
+      --border-focus: #1d1d1f;
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --text-placeholder: #b0b0b8;
+      --accent: #1d1d1f;
+      --accent-hover: #3a3a3c;
+      --copy-success: #34c759;
+      --radius: 14px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.06);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 24px 64px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      width: 100%;
+      max-width: 960px;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+    }
+
+    header p {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      letter-spacing: -0.1px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      width: 100%;
+      max-width: 960px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .count-badge {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg);
+      padding: 2px 8px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      transition: all 0.2s ease;
+    }
+
+    .count-badge.has-results {
+      color: var(--text-primary);
+      background: #e8f5e9;
+      border-color: #a5d6a7;
+      color: #2e7d32;
+    }
+
+    textarea {
+      flex: 1;
+      width: 100%;
+      min-height: 420px;
+      padding: 18px;
+      font-family: "SF Mono", "Fira Code", "Fira Mono", "Roboto Mono", monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text-primary);
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      letter-spacing: 0.1px;
+    }
+
+    textarea::placeholder {
+      color: var(--text-placeholder);
+    }
+
+    .output-body {
+      flex: 1;
+      min-height: 420px;
+      padding: 18px;
+      font-family: "SF Mono", "Fira Code", "Fira Mono", "Roboto Mono", monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      overflow-y: auto;
+      letter-spacing: 0.1px;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      min-height: 380px;
+      color: var(--text-placeholder);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      font-size: 13px;
+      gap: 8px;
+    }
+
+    .empty-state svg {
+      opacity: 0.3;
+    }
+
+    .copy-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--surface);
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+      letter-spacing: -0.1px;
+    }
+
+    .copy-btn:hover { background: var(--accent-hover); }
+    .copy-btn:active { transform: scale(0.97); }
+
+    .copy-btn.success {
+      background: var(--copy-success);
+    }
+
+    .copy-btn svg { flex-shrink: 0; }
+
+    .clear-btn {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 2px;
+      letter-spacing: -0.1px;
+      transition: color 0.15s ease;
+    }
+
+    .clear-btn:hover { color: var(--text-primary); }
+
+    @media (max-width: 680px) {
+      body { padding: 32px 16px 48px; }
+      .workspace { grid-template-columns: 1fr; }
+      header { margin-bottom: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Case Extractor</h1>
+    <p>Paste your data on the left — 8-digit case numbers are extracted automatically.</p>
+  </header>
+
+  <div class="workspace">
+    <!-- Input panel -->
+    <div class="panel" id="input-panel">
+      <div class="panel-header">
+        <span class="panel-label">Input</span>
+        <button class="clear-btn" id="clear-btn">Clear</button>
+      </div>
+      <textarea
+        id="input"
+        placeholder="Paste your data here…"
+        spellcheck="false"
+        autocorrect="off"
+        autocapitalize="off"
+      ></textarea>
+    </div>
+
+    <!-- Output panel -->
+    <div class="panel" id="output-panel">
+      <div class="panel-header">
+        <span class="panel-label">Case Numbers</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="count-badge" id="count-badge">0 found</span>
+          <button class="copy-btn" id="copy-btn" disabled>
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="5" y="5" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M11 5V3a2 2 0 0 0-2-2H3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            Copy
+          </button>
+        </div>
+      </div>
+      <div class="output-body" id="output">
+        <div class="empty-state" id="empty-state">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <rect x="9" y="3" width="6" height="4" rx="1" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          Results appear here
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById('input');
+    const outputEl = document.getElementById('output');
+    const emptyState = document.getElementById('empty-state');
+    const copyBtn = document.getElementById('copy-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const countBadge = document.getElementById('count-badge');
+
+    let currentResult = '';
+
+    function extract(text) {
+      const matches = text.match(/\b\d{8}\b/g);
+      return matches ? [...new Set(matches)] : [];
+    }
+
+    function update() {
+      const numbers = extract(input.value);
+      currentResult = numbers.join('\n');
+
+      if (numbers.length === 0) {
+        emptyState.style.display = 'flex';
+        outputEl.childNodes.forEach(n => { if (n !== emptyState) outputEl.removeChild(n); });
+        copyBtn.disabled = true;
+        countBadge.textContent = '0 found';
+        countBadge.classList.remove('has-results');
+      } else {
+        emptyState.style.display = 'none';
+        // Clear previous text nodes
+        outputEl.childNodes.forEach(n => { if (n !== emptyState) outputEl.removeChild(n); });
+        outputEl.appendChild(document.createTextNode(currentResult));
+        copyBtn.disabled = false;
+        countBadge.textContent = `${numbers.length} found`;
+        countBadge.classList.add('has-results');
+      }
+    }
+
+    input.addEventListener('input', update);
+
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      update();
+      input.focus();
+    });
+
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(currentResult).then(() => {
+        copyBtn.classList.add('success');
+        copyBtn.innerHTML = `
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+            <path d="M3 8l4 4 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Copied`;
+        setTimeout(() => {
+          copyBtn.classList.remove('success');
+          copyBtn.innerHTML = `
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="5" y="5" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M11 5V3a2 2 0 0 0-2-2H3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            Copy`;
+        }, 2000);
+      });
+    });
+  </script>
+</body>
+</html>
